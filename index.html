@@ -1,0 +1,65 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>طابق الغرباء</title><style>
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#16211f;color:#e9e2cf;font-family:sans-serif;text-align:center;user-select:none}
+header{display:flex;justify-content:space-between;padding:12px 18px;font-size:20px}
+canvas{flex:1;min-height:0;width:100%;object-fit:contain}
+p{margin:6px 12px;min-height:44px}
+#bar{height:6px;background:#d9a441;width:0}
+nav{display:flex;gap:10px;padding:12px}
+button{flex:1;padding:18px;font-size:20px;border:0;border-radius:6px;background:#d9a441;color:#16211f}
+button+button{background:#a33b32;color:#fff}
+</style></head><body>
+<header><span id="floor"></span><span id="lives"></span></header><div id="bar"></div>
+<canvas id="c" width="360" height="420"></canvas>
+<p id="msg">دخّل البشر وسكّر الباب على الوحوش. دقّق في العيون والفم والظل والإيدين.</p>
+<nav><button id="a">ابدأ</button><button id="b" hidden>سكّر الباب</button></nav>
+<script>
+const $=i=>document.getElementById(i),x=$('c').getContext('2d'),pick=a=>a[Math.random()*a.length|0];
+const signs={eyes:'عيونه حمراء',mouth:'فمه مليان أنياب',shadow:'ما له ظل',arms:'عنده أربع إيدين',third:'عنده عين ثالثة'};
+let floor,lives,who,open=0,target=0,left=0,limit,state='start',ac;
+function beep(f,d){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function box(c,X,Y,w,h){x.fillStyle=c;x.fillRect(X,Y,w,h)}
+function dot(c,X,Y,r){x.fillStyle=c;x.beginPath();x.arc(X,Y,r,0,7);x.fill()}
+function draw(){
+ box('#0a0f0e',0,0,360,420);box('#2b3a36',40,30,280,360);box('#1d2825',40,330,280,60);
+ if(who){const s=who.sign;
+  if(s!='shadow'){x.fillStyle='#0008';x.beginPath();x.ellipse(180,362,70,12,0,0,7);x.fill()}
+  box(who.shirt,130,200,100,110);box('#222',145,310,25,50);box('#222',190,310,25,50);
+  box(who.skin,108,205,20,85);box(who.skin,232,205,20,85);
+  if(s=='arms'){box(who.skin,82,230,18,75);box(who.skin,260,230,18,75)}
+  dot(who.hair,180,132,58);dot(who.skin,180,148,50);
+  const e=s=='eyes'?'#ff2a2a':'#222';dot(e,162,142,6);dot(e,198,142,6);
+  if(s=='third')dot('#222',180,118,6);
+  box('#5a2320',160,170,40,s=='mouth'?16:4);
+  if(s=='mouth')for(let i=0;i<5;i++)box('#fff',162+i*8,170,4,8);
+ }
+ const w=140*(1-open);box('#8b9490',40,30,w,360);box('#8b9490',320-w,30,w,360);
+ box('#5c6662',38+w,30,2,360);box('#5c6662',320-w,30,2,360);
+}
+function hud(){$('floor').textContent='الطابق '+floor;$('lives').textContent='الأرواح '+lives}
+function next(){
+ who={skin:pick(['#e0b089','#c68a62','#8d5a3b','#f0c9a4']),shirt:pick(['#3f6b8a','#7a5c8e','#5d7b4a','#b0713a']),hair:pick(['#1b1410','#5a3a1e','#999']),sign:Math.random()<.45?pick(Object.keys(signs)):null};
+ limit=Math.max(2200,6000-floor*130);left=limit;target=1;state='ask';
+ $('msg').textContent='أحد يبي يركب...';$('a').textContent='دخّله';$('b').hidden=false;hud();beep(660,.3)
+}
+function decide(letIn){
+ if(state!='ask')return;state='wait';
+ const m=who.sign,ok=letIn!=!!m;
+ if(!letIn)target=0;
+ if(!ok)lives--;
+ $('msg').textContent=(ok?'صح! ':'غلط! ')+(m?'كان وحش: '+signs[m]:'كان إنسان');
+ beep(ok?880:90,ok?.2:.8);if(!ok&&navigator.vibrate)navigator.vibrate(300);
+ hud();$('bar').style.width=0;
+ setTimeout(()=>{target=0;setTimeout(()=>{
+  if(!lives||floor==30){state='start';who=null;$('msg').textContent=lives?'نجوت! وصلت آخر طابق':'انتهت اللعبة عند الطابق '+floor;$('a').textContent='العب من جديد';$('b').hidden=true}
+  else{floor++;next()}},700)},1100)
+}
+$('a').onclick=()=>{if(state=='start'){floor=1;lives=3;next()}else decide(true)};
+$('b').onclick=()=>decide(false);
+let last=0;
+function loop(t){const d=Math.min(t-last,100);last=t;
+ open+=Math.sign(target-open)*Math.min(Math.abs(target-open),d/500);
+ if(state=='ask'){left-=d;$('bar').style.width=Math.max(0,left/limit*100)+'%';
+  if(left<=0)decide(true)}
+ draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
